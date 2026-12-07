@@ -9,7 +9,8 @@
    ・まちがえたお題は次から出やすくなり、結果の画面でまちがえた文字を見直せる
    ・スコアは「正しく打てた数 − ミスの数」。1分あたりの点で F〜SSS の級がつき、設定ごとに上位10回がランキングに残る
    ・音声は端末のフランス語の読み上げ（Web Speech API）。声がない端末では音声なしで動く
-   ・打鍵音・改行のベル・結果の音は、その場で合成する（音のファイルは持たない）
+   ・打鍵音・行末のベル・残り5秒の音・結果の音楽は、その場で合成する（音のファイルは持たない）
+   ・アクサンの1打目を打ったあとは、Backspace（delete）で打つ前に戻せる
 
    記録はこの端末の中だけ（localStorage の dactylo_v1）。どこにも送らない。
    ============================================================ */
@@ -122,52 +123,100 @@ function say(it,force){
     speechSynthesis.cancel();speechSynthesis.speak(u);
   }catch(e){}
 }
-let actx=null;
+let actx=null,out=null,nz=null,mus=[];
+/* 音の出口はひとつにまとめる。速く打って音が重なっても割れないように、大きすぎる山だけをなだらかに丸める
+   （コンプレッサーは反応が遅く、打鍵音のような一瞬の音を小さくしてしまうので使わない） */
 function wake(){
   try{
-    if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A();}
-    if(actx&&actx.state==="suspended")actx.resume();
+    if(!actx){
+      const A=window.AudioContext||window.webkitAudioContext;
+      if(A){
+        actx=new A();
+        const sh=actx.createWaveShaper(),cv=new Float32Array(2049);
+        for(let i=0;i<cv.length;i++)cv[i]=Math.tanh((i/1024-1)*2)/Math.tanh(2);
+        sh.curve=cv;
+        out=actx.createGain();out.gain.value=.6;out.connect(sh);sh.connect(actx.destination);
+      }
+    }
+    if(actx&&actx.state!=="running"){const p=actx.resume();if(p&&p.catch)p.catch(()=>{});}
   }catch(e){}
 }
-function tone(f,at,dur,type,vol){
+function sound(){return !!(S.opt.se&&actx&&out);}
+/* 短く減衰する音（打楽器のような鳴り方）。f2 を渡すと、その高さへ下がりながら鳴る */
+function tone(f,at,dur,type,vol,f2){
   const o=actx.createOscillator(),g=actx.createGain();
-  o.type=type;o.frequency.value=f;
-  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+dur);
-  o.connect(g).connect(actx.destination);o.start(at);o.stop(at+dur+.02);
+  o.type=type;o.frequency.setValueAtTime(f,at);
+  if(f2)o.frequency.exponentialRampToValueAtTime(f2,at+dur*.7);
+  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+.004);g.gain.exponentialRampToValueAtTime(.001,at+dur);
+  o.connect(g);g.connect(out);o.start(at);o.stop(at+dur+.02);
 }
-let nz=null;
 function noise(){
   if(nz)return nz;
-  const n=Math.floor(actx.sampleRate*.15);nz=actx.createBuffer(1,n,actx.sampleRate);
+  const n=Math.floor(actx.sampleRate*.3);nz=actx.createBuffer(1,n,actx.sampleRate);
   const a=nz.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;
   return nz;
 }
 function burst(at,dur,type,freq,q,vol){
   const s=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();
   s.buffer=noise();f.type=type;f.frequency.value=freq;f.Q.value=q;
-  g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.0001,at+dur);
-  s.connect(f).connect(g).connect(actx.destination);s.start(at,Math.random()*.05);s.stop(at+dur+.01);
+  g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.001,at+dur);
+  s.connect(f);f.connect(g);g.connect(out);s.start(at,Math.random()*.1);s.stop(at+dur+.01);
 }
-/* 打鍵音「カシャ」：キーが底に当たる短い音（カ）＋金属のこすれる高い音（シャ）＋机に伝わる低い音。1打ごとに少しだけ高さを変える */
+/* 打鍵音「カシャ」：キーが底に当たる音（カ）＋金属のこすれる高い音（シャ）＋机に伝わる低い音。1打ごとに少しだけ高さを変える */
 function clack(space){
-  if(!S.opt.se||!actx)return;
+  if(!sound())return;
   try{
-    const t=actx.currentTime,v=.9+Math.random()*.2;
-    burst(t,.022,"bandpass",(space?1500:2600)*v,1.4,space?.5:.42);
-    burst(t+.012,.05,"highpass",5200*v,.7,.1);
-    tone(space?95:150,t,.04,"sine",space?.16:.1);
+    const t=actx.currentTime,v=.88+Math.random()*.24;
+    burst(t,.05,"bandpass",(space?1300:2900)*v,.7,space?1.1:.95);
+    burst(t+.006,.1,"highpass",6000,.7,space?.22:.3);
+    tone((space?150:230)*v,t,.08,"triangle",space?.5:.35,(space?75:115)*v);
   }catch(e){}
 }
-function blip(){if(S.opt.se&&actx){try{tone(196,actx.currentTime,.07,"sine",.12);}catch(e){}}}
+function blip(){if(sound()){try{const t=actx.currentTime;tone(165,t,.14,"square",.16,110);tone(196,t,.14,"triangle",.3,131);}catch(e){}}}
 /* 1題を打ち終えたときの、タイプライターの行末のベル */
-function bell(){if(S.opt.se&&actx){try{const t=actx.currentTime+.03;tone(2093,t,.45,"sine",.055);tone(3136,t,.25,"sine",.022);}catch(e){}}}
-/* 結果の音：級が高いほど音が上まで昇る。自己ベストのときは最後にもう一音 */
-function fanfare(gi,best){
-  if(!S.opt.se||!actx)return;
+function bell(){if(sound()){try{const t=actx.currentTime+.04;tone(2093,t,.7,"sine",.24);tone(3136,t,.4,"sine",.09);}catch(e){}}}
+/* 残り5秒からの、1秒ごとの小さな音 */
+function pip(last){if(sound()){try{tone(last?1318.5:880,actx.currentTime,last?.3:.09,"triangle",.22);}catch(e){}}}
+
+/* ---------- 結果の音楽（このアプリのために作った短い曲。級が高いほど長く、華やかになる） ---------- */
+/* 音は [高さ（MIDI番号）, 始まり（拍）, 長さ（拍）]。1拍は 0.15 秒 */
+const BEAT=.15;
+const TUNES=[
+  /* 0：F〜D級。短く、上を向いて終わる */
+  {mel:[[76,0,1],[79,1,1],[84,2,3]],pad:[[[60,64,67],0,5]],bass:[[48,0,5]],end:5},
+  /* 1：C・B級。ひと節と終止 */
+  {mel:[[72,0,1],[76,1,1],[79,2,1],[84,3,2],[81,5,1],[83,6,1],[84,7,4]],
+   pad:[[[60,64,67],0,5],[[53,57,60],5,1],[[55,59,62],6,1],[[48,55,60,64,67],7,4]],bass:[[48,0,5],[41,5,1],[43,6,1],[48,7,4]],end:11},
+  /* 2：A級から上。ふた節 */
+  {mel:[[72,0,1],[76,1,1],[79,2,1],[84,3,2],[79,5,1],[81,6,1],[83,7,1],[84,8,1.5],[86,9.5,.5],[88,10,2],[86,12,1],[83,13,1],[84,14,5]],
+   pad:[[[60,64,67],0,6],[[59,62,67],6,2],[[53,57,60],8,2],[[55,60,64],10,2],[[55,59,62],12,2],[[48,55,60,64,67],14,5]],
+   bass:[[48,0,3],[48,3,3],[43,6,2],[41,8,2],[43,10,2],[43,12,2],[48,14,5]],end:19}
+];
+/* のびる音（旋律・和音・低音用）。あとで止められるように覚えておく */
+function note(m,at,dur,type,vol){
+  const o=actx.createOscillator(),g=actx.createGain(),hold=at+Math.max(.03,dur*.65);
+  o.type=type;o.frequency.value=440*Math.pow(2,(m-69)/12);
+  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+.015);
+  g.gain.setValueAtTime(vol,hold);g.gain.exponentialRampToValueAtTime(.0001,at+dur+.18);
+  o.connect(g);g.connect(out);o.start(at);o.stop(at+dur+.2);
+  mus.push(o);
+}
+function stopMusic(){mus.forEach(o=>{try{o.stop();}catch(e){}});mus=[];}
+function music(gi,best){
+  if(!sound())return;
   try{
-    const N=[523.25,659.25,783.99,1046.5,1318.51,1567.98],n=Math.min(N.length,2+Math.floor((GRADES.length-1-gi)/2)),t=actx.currentTime+.05;
-    for(let i=0;i<n;i++)tone(N[i],t+i*.09,i===n-1?.5:.14,"triangle",.1);
-    if(best)tone(N[n-1]*1.5,t+n*.09+.06,.6,"triangle",.07);
+    stopMusic();
+    const T=TUNES[gi<=3?2:gi<=5?1:0],t=actx.currentTime+.12,top=isTop(gi);
+    T.mel.forEach(n=>{
+      note(n[0],t+n[1]*BEAT,n[2]*BEAT,"triangle",.3);
+      note(n[0],t+n[1]*BEAT,n[2]*BEAT,"square",.035);
+      if(top)note(n[0]+12,t+n[1]*BEAT,n[2]*BEAT,"sine",.1);        // S級から上は、1オクターブ上を重ねる
+    });
+    T.pad.forEach(c=>c[0].forEach(m=>note(m,t+c[1]*BEAT,c[2]*BEAT,"sine",.075)));
+    T.bass.forEach(n=>note(n[0],t+n[1]*BEAT,n[2]*BEAT,"triangle",.2));
+    let e=T.end;
+    if(top){[84,88,91,96,100].forEach((m,i)=>note(m,t+(T.end-4+i*.5)*BEAT,.5*BEAT,"sine",.13));}   // 終わりの和音の上で駆け上がる
+    if(best){[91,96].forEach((m,i)=>note(m,t+(e+.5+i)*BEAT,(i?3:1)*BEAT,"triangle",.2));}          // 自己ベスト：最後にもう二音
   }catch(e){}
 }
 
@@ -188,7 +237,7 @@ function newCur(it){return {it,U:makeUnits(it.fr,!S.opt.acc),pos:0,pre:"",um:0,m
 function startGame(){
   fixOpt(true);
   if(!pool(S.opt).length)return;
-  wake();
+  wake();stopMusic();
   const q=buildQueue();
   G={o:Object.assign({},S.opt),q,qi:0,cur:newCur(q[0]),keys:0,miss:0,hints:0,done:0,combo:0,maxCombo:0,t0:0,left:S.opt.dur*1000,log:[],missCh:{},best:S.best[bestKey(S.opt)]||null};
   view="ready";
@@ -210,6 +259,8 @@ function tick(){
   if(view!=="play")return;
   G.left=G.o.dur*1000-(performance.now()-G.t0);
   if(G.left<=0){G.left=0;finish();return;}
+  const sec=Math.ceil(G.left/1000);
+  if(sec!==G.sec){G.sec=sec;if(sec<=5)pip(sec===1);}
   paintClock();
 }
 function logCur(complete){
@@ -257,7 +308,15 @@ function hint(){
   paintStage();
 }
 function replay(){if((view==="ready"||view==="play")&&G.o.mode!=="recall")say(G.cur.it,true);}   // 思い出して打つ では、読み上げは打ち終えてから
-function quit(){clearInterval(ticker);hush();view="setup";G=null;render();}
+/* アクサンの1打目（é の e など）を打ったあとで、打つ前に戻す。戻したぶんは打鍵数から引く（戻して打ち直すだけでは点が増えないように） */
+function back(){
+  if(view!=="ready"&&view!=="play")return;
+  const c=G.cur,n=c.pre.length;
+  if(!n)return;
+  c.pre="";G.keys=Math.max(0,G.keys-n);G.combo=Math.max(0,G.combo-n);
+  paintStage();
+}
+function quit(){clearInterval(ticker);hush();stopMusic();view="setup";G=null;render();}
 function finish(){
   clearInterval(ticker);
   logCur(false);
@@ -279,7 +338,7 @@ function finish(){
   S.tot.plays++;S.tot.keys+=G.keys;S.tot.miss+=G.miss;S.tot.items+=G.done;S.tot.sec+=o.dur;
   save();
   view="result";
-  fanfare(G.gi,G.isBest&&score>0);
+  music(G.gi,G.isBest&&score>0);
   render();
 }
 
@@ -309,14 +368,15 @@ function onKey(e){
   if(e.key==="Tab"){e.preventDefault();hint();return;}
   if(e.key==="Enter"){e.preventDefault();replay();return;}
   if(e.key==="Process"){imeWarn();return;}
+  if(e.key==="Backspace"||e.key==="Delete"){e.preventDefault();back();return;}
   if(e.key==="Unidentified"||e.key==="Dead"||e.keyCode===229||e.isComposing)return;   // 入力欄のほうで受ける
   const altGr=e.getModifierState&&e.getModifierState("AltGraph");
   if((e.ctrlKey||e.metaKey||e.altKey)&&!altGr)return;
-  if(e.key==="Backspace"){e.preventDefault();return;}
-  if(e.key.length===1){e.preventDefault();feed(e.key);}
+  if(e.key.length===1){e.preventDefault();wake();feed(e.key);}
 }
 function onInput(){
   const v=inp.value;
+  wake();
   if(v.indexOf(inPrev)===0)Array.from(v.slice(inPrev.length)).forEach(feed);
   inPrev=v;
   if(!composing&&v.length){inp.value="";inPrev="";}
@@ -345,12 +405,12 @@ function setupHTML(){
       '<p class="sub">'+(o.acc?"é は e のあとに ' を打ちます。どのアクサンかを自分で選ぶことになるので、つづりが正確に身につきます。":"é は e だけで進みます。キーボードに慣れるまでの設定です。")+'</p></div></div>'+
     '<div class="row"><div class="lab">音</div><div class="ctl"><div class="chips">'+
       '<button type="button" class="chip'+(o.voice&&voice?" on":"")+'" data-tog="voice" aria-pressed="'+!!(o.voice&&voice)+'"'+(voice?"":" disabled")+'>フランス語の読み上げ</button>'+
-      '<button type="button" class="chip'+(o.se?" on":"")+'" data-tog="se" aria-pressed="'+!!o.se+'">効果音</button></div></div></div>'+
+      '<button type="button" class="chip'+(o.se?" on":"")+'" data-tog="se" aria-pressed="'+!!o.se+'">打鍵音と音楽</button></div></div></div>'+
     (o.acc?'<table class="acc"><caption>アクサンの打ち方（文字のあとに記号）</caption>'+
       '<tr><td class="fr">é</td><td><kbd>e</kbd><kbd>\'</kbd></td><td class="fr">è à ù</td><td><kbd>e</kbd><kbd>`</kbd></td></tr>'+
       '<tr><td class="fr">ê â î ô û</td><td><kbd>e</kbd><kbd>^</kbd></td><td class="fr">ë ï ü</td><td><kbd>e</kbd><kbd>"</kbd></td></tr>'+
       '<tr><td class="fr">ç</td><td><kbd>c</kbd><kbd>,</kbd></td><td class="fr">œ</td><td><kbd>o</kbd><kbd>e</kbd></td></tr></table>'+
-      '<p class="note">日本語キーボードでは <kbd>\'</kbd> は Shift＋7、<kbd>`</kbd> は Shift＋@、<kbd>"</kbd> は Shift＋2 です。フランス語配列などで é をそのまま打ってもかまいません。大文字と小文字は区別しません。? ! : ; の前の空白も、表示のとおりに打ちます。</p>':
+      '<p class="note">日本語キーボードでは <kbd>\'</kbd> は Shift＋7、<kbd>`</kbd> は Shift＋@、<kbd>"</kbd> は Shift＋2 です。記号をまちがえたときは、delete（Backspace）で1打目の前に戻って打ち直せます。フランス語配列などで é をそのまま打ってもかまいません。大文字と小文字は区別しません。? ! : ; の前の空白も、表示のとおりに打ちます。</p>':
       '<p class="note">大文字と小文字は区別しません。é などをそのまま打ってもかまいません。? ! : ; の前の空白も、表示のとおりに打ちます。</p>')+
     '<div class="start"><div class="best">'+(b?'この設定の自己ベスト <b>'+b.s+'</b> 点 · <b class="g'+(isTop(bi)?" top":"")+'">'+GRADES[bi].g+'</b> 級':'この設定ではまだ記録がありません')+
       (S.tot.plays?'<small>これまでに '+S.tot.keys.toLocaleString()+' 打 · '+S.tot.items.toLocaleString()+' 題</small>':"")+'</div>'+
@@ -449,9 +509,10 @@ function paintStage(){
   const u=c.U[c.pos];
   let kh="";
   if(u&&u.guide.length>1&&(mode==="see"||u.show)){
-    kh='<span class="fr">'+esc(u.ch)+'</span> ＝ '+Array.from(u.guide).map((g,i)=>'<kbd class="'+(i<c.pre.length?"hit":"")+'">'+esc(g)+'</kbd>').join(" → ");
+    kh='<span class="fr">'+esc(u.ch)+'</span> ＝ '+Array.from(u.guide).map((g,i)=>'<kbd class="'+(i<c.pre.length?"hit":"")+'">'+esc(g)+'</kbd>').join(" → ")+
+      (c.pre&&!coarse?'<span class="soft undo">打ち直すときは <kbd>delete</kbd></span>':"");
   }else if(u&&c.pre&&u.acc&&mode!=="see"){
-    kh='<span class="soft">この文字にはアクサンがつきます</span>';
+    kh='<span class="soft">この文字にはアクサンがつきます'+(coarse?"":'（打ち直すときは <kbd>delete</kbd>）')+'</span>';
   }
   $("key").innerHTML=kh;
   $("sScore").textContent=Math.max(0,G.keys-G.miss);$("sMiss").textContent=G.miss;$("sDone").textContent=G.done;$("sCombo").textContent=G.combo;
@@ -531,6 +592,7 @@ function render(){
     app.innerHTML=stageHTML();
     inp=$("in");inPrev="";composing=false;
     inp.addEventListener("input",onInput);
+    inp.addEventListener("beforeinput",e=>{if(e.inputType&&e.inputType.indexOf("delete")===0)back();});   // スマホのキーボードの削除キー
     inp.addEventListener("compositionstart",()=>{composing=true;});
     inp.addEventListener("compositionend",()=>{composing=false;inp.value="";inPrev="";});
   }
