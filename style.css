@@ -1,0 +1,213 @@
+/* Dactylo。書体・罫線・余白だけで組む（絵や飾りは使わない） */
+:root{
+  --paper:#f8f6f1; --sheet:#fffefb; --ink:#1d1b18; --soft:#6c675f; --faint:#a39d93;
+  --rule:#ddd8ce; --rule-2:#c9c3b7;
+  --accent:#24407a; --accent-wash:#e9edf6;
+  --bad:#b3261e; --bad-wash:#fbecea; --bad-rule:#e6b9b5;
+  --hint:#8a6414; --done:#a8a297; --mask:#c4bdb0;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","Hiragino Mincho ProN","Yu Mincho",Georgia,serif;
+  --sans:"Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans JP",Meiryo,system-ui,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"Courier New",monospace;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --paper:#161513; --sheet:#1d1c19; --ink:#ece8df; --soft:#a8a295; --faint:#77726a;
+    --rule:#34322d; --rule-2:#48453f;
+    --accent:#9db4ea; --accent-wash:#252c3d;
+    --bad:#f08b82; --bad-wash:#3a2220; --bad-rule:#6a3a35;
+    --hint:#d9b25a; --done:#6f6a62; --mask:#56524b;
+  }
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.8;-webkit-font-smoothing:antialiased;}
+.wrap{max-width:780px;margin:0 auto;padding:44px 24px 72px;}
+.fr{font-family:var(--serif);}
+button{font:inherit;color:inherit;}
+kbd{display:inline-block;min-width:24px;padding:0 7px;margin:0 2px;border:1px solid var(--rule-2);border-bottom-width:2px;border-radius:4px;
+  background:var(--sheet);font-family:var(--mono);font-size:13.5px;line-height:21px;text-align:center;color:var(--ink);}
+
+/* ---- 題字 ---- */
+.mast{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding-bottom:14px;border-bottom:2px solid var(--ink);}
+.mast h1{margin:0;font-family:var(--serif);font-size:40px;font-weight:400;font-style:italic;line-height:1.1;letter-spacing:.5px;}
+.mast p{margin:0;font-size:12px;letter-spacing:2px;color:var(--soft);}
+.foot{margin-top:40px;padding-top:14px;border-top:1px solid var(--rule);}
+.foot p{margin:0;font-size:11.5px;line-height:1.9;color:var(--faint);}
+
+/* ---- お題えらび ---- */
+.lead{margin:24px 0 20px;font-size:14.5px;line-height:2;}
+.row{display:grid;grid-template-columns:88px 1fr;column-gap:16px;padding:14px 0;border-top:1px solid var(--rule);}
+.lab{padding-top:7px;font-size:11.5px;font-weight:700;letter-spacing:2px;color:var(--soft);}
+.chips{display:flex;flex-wrap:wrap;gap:6px;}
+.chip{padding:6px 15px;border:1px solid var(--rule-2);border-radius:3px;background:transparent;cursor:pointer;font-size:13.5px;line-height:1.5;
+  transition:background .12s,border-color .12s,color .12s;}
+.chip:hover{border-color:var(--ink);}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--paper);}
+.chip:disabled{cursor:default;color:var(--faint);border-color:var(--rule);border-style:dashed;background:transparent;}
+.chip:focus-visible,.go:focus-visible,.alt:focus-visible,.tool:focus-visible,.quit:focus-visible,.spk:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.sub{margin:8px 0 0;font-size:12.5px;line-height:1.85;color:var(--soft);}
+.sub.solo{margin:5px 0 0;}
+.warn{color:var(--bad);}
+.acc{width:100%;margin:0;border-collapse:collapse;border-top:1px solid var(--rule);font-size:13px;}
+.acc caption{caption-side:top;text-align:left;padding:16px 0 8px;font-size:11.5px;font-weight:700;letter-spacing:2px;color:var(--soft);}
+.acc td{padding:7px 8px 7px 0;border-bottom:1px solid var(--rule);white-space:nowrap;}
+.acc td.fr{font-size:20px;letter-spacing:3px;width:22%;}
+.note{margin:10px 0 0;font-size:12.5px;line-height:1.9;color:var(--soft);}
+.start{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:22px;padding-top:20px;border-top:1px solid var(--rule);}
+.best{font-size:13px;}
+.best b{font-family:var(--serif);font-size:24px;font-weight:400;margin:0 3px;}
+.best small{display:block;font-size:11.5px;color:var(--soft);}
+.go{flex:none;padding:12px 38px;border:1px solid var(--ink);border-radius:3px;background:var(--ink);color:var(--paper);cursor:pointer;font-size:15px;font-weight:700;letter-spacing:3px;}
+.go:hover{background:var(--accent);border-color:var(--accent);}
+.go:disabled{opacity:.4;cursor:default;}
+.go small,.alt small,.tool small,.quit small{margin-left:9px;font-family:var(--mono);font-size:10.5px;font-weight:400;letter-spacing:0;opacity:.65;}
+
+/* ---- 打つ画面 ---- */
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;}
+.cfg{font-size:12px;letter-spacing:1.5px;color:var(--soft);}
+.quit,.tool,.alt{padding:6px 14px;border:1px solid var(--rule-2);border-radius:3px;background:transparent;cursor:pointer;font-size:12.5px;}
+.quit:hover,.tool:hover,.alt:hover{border-color:var(--ink);}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:14px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);}
+.stats.live,.stats.res{grid-template-columns:repeat(6,1fr);}
+.st{padding:10px 6px 8px;text-align:center;border-left:1px solid var(--rule);white-space:nowrap;}
+.st:first-child{border-left:none;}
+.st span{display:block;font-size:10.5px;letter-spacing:2px;color:var(--soft);}
+.st b{font-family:var(--serif);font-size:28px;font-weight:400;line-height:1.25;font-variant-numeric:tabular-nums lining-nums;}
+.st b.bad{color:var(--bad);}
+.st b.g,.best b.g{font-style:italic;letter-spacing:1px;}
+.st b.g.top,.best b.g.top{color:var(--accent);}
+.st i{margin-left:3px;font-style:normal;font-size:10.5px;color:var(--soft);}
+.clock{display:flex;align-items:center;gap:16px;margin-top:14px;}
+.bar{flex:1;height:3px;background:var(--rule);}
+.bar i{display:block;height:100%;width:100%;background:var(--ink);transition:width .1s linear;}
+.left{flex:none;min-width:70px;text-align:right;font-size:11.5px;color:var(--soft);}
+.left b{font-family:var(--serif);font-size:26px;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums lining-nums;}
+.clock.low .bar i{background:var(--bad);}
+.clock.low .left b{color:var(--bad);}
+
+.stage{position:relative;margin-top:16px;padding:22px 26px 18px;min-height:250px;background:var(--sheet);border:1px solid var(--rule);cursor:text;
+  transition:background .12s,border-color .12s;}
+.stage.miss{background:var(--bad-wash);border-color:var(--bad-rule);}
+.tag{min-height:22px;font-size:12px;letter-spacing:.5px;color:var(--soft);}
+.ja{margin-top:4px;font-size:15.5px;line-height:1.85;}
+.frx{margin-top:14px;font-family:var(--serif);font-size:38px;line-height:1.45;color:var(--ink);}
+.frx.m{font-size:31px;}
+.frx.l{font-size:26px;line-height:1.5;}
+.frx.xl{font-size:22px;line-height:1.55;}
+.frx .w{display:inline-block;white-space:nowrap;}
+.frx .u{display:inline-block;min-width:.2em;border-bottom:2px solid transparent;text-align:center;}
+.frx .u.sp{width:.3em;white-space:pre;}
+.frx .u.ok{color:var(--done);}
+.frx .u.cur{background:var(--accent-wash);border-bottom-color:var(--accent);}
+.frx .u.sp.cur{width:.46em;}
+.frx .u.pend{color:var(--accent);}
+.frx .u.mk{width:.5em;height:1.05em;margin:0 2px;vertical-align:baseline;border-bottom-color:var(--mask);}
+.frx .u.mk.cur{border-bottom-color:var(--accent);}
+.frx .u.ms{color:var(--bad);}
+.frx .u.ok.ms{color:var(--bad);opacity:.55;}
+.frx .u.hn:not(.ok){color:var(--hint);}
+.key{min-height:30px;margin-top:12px;font-size:13px;color:var(--soft);}
+.key .fr{font-size:21px;color:var(--ink);margin-right:2px;}
+.key kbd.hit{background:var(--accent-wash);border-color:var(--accent);color:var(--accent);}
+.key .soft{font-size:12px;}
+.waitmsg{display:none;position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:13px;letter-spacing:2px;color:var(--accent);pointer-events:none;}
+.stage.wait .waitmsg{display:block;}
+.stage.wait .key{visibility:hidden;}
+.ime{position:absolute;left:16px;right:16px;bottom:12px;padding:8px 12px;background:var(--sheet);border:1px solid var(--bad);color:var(--bad);
+  font-size:12.5px;text-align:center;opacity:0;pointer-events:none;transition:opacity .15s;}
+.ime.on{opacity:1;}
+/* 見えない入力欄：スマホではこれにさわるとキーボードが出る。16px より小さいと iOS が画面を拡大するので、字は大きいまま透明にする */
+.in{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;color:transparent;caret-color:transparent;
+  font-size:16px;opacity:0;outline:none;cursor:text;}
+.nextrow{display:flex;align-items:baseline;gap:12px;margin-top:12px;min-height:28px;font-size:13.5px;color:var(--faint);}
+.nextrow span{flex:none;font-size:11px;letter-spacing:2px;color:var(--soft);}
+.nextrow div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.nextrow .fr{font-size:17px;}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+
+/* ---- 結果 ---- */
+.result .cfg{margin-top:22px;}
+/* 判定：級とスコアを同じ大きさで並べる */
+.verdict{display:grid;grid-template-columns:1fr 1fr;margin-top:10px;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);}
+.verdict>div{padding:16px 8px 10px;text-align:center;}
+.verdict>div+div{border-left:1px solid var(--rule);}
+.verdict span{display:block;font-size:11.5px;font-weight:700;letter-spacing:4px;color:var(--soft);}
+.verdict b{display:block;font-family:var(--serif);font-size:88px;font-weight:400;line-height:1.15;font-variant-numeric:lining-nums;}
+.verdict .gd b{font-style:italic;letter-spacing:2px;}
+.verdict .gd.top b{color:var(--accent);}
+.verdict b small{margin-left:6px;font-family:var(--sans);font-size:15px;font-style:normal;letter-spacing:2px;color:var(--soft);}
+.feats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px;margin:16px 0 0;}
+.feats em{padding:2px 14px;border-top:1px solid var(--accent);border-bottom:1px solid var(--accent);color:var(--accent);font-style:normal;font-size:12.5px;letter-spacing:1px;}
+.nextg{margin:14px 0 0;text-align:center;font-size:14px;}
+.nextg b{margin:0 3px;font-family:var(--serif);font-size:24px;font-weight:400;font-variant-numeric:lining-nums;}
+.nextg small{display:block;font-size:12px;color:var(--soft);}
+/* 級のはしご：左が F、右が SSS。下の数字はその級に届くスコア */
+.ladder{list-style:none;display:grid;grid-template-columns:repeat(9,1fr);margin:14px 0 0;padding:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);}
+.ladder li{padding:7px 2px 6px;text-align:center;border-left:1px solid var(--rule);color:var(--faint);}
+.ladder li:first-child{border-left:none;}
+.ladder b{display:block;font-family:var(--serif);font-size:18px;font-weight:400;font-style:italic;line-height:1.3;}
+.ladder small{display:block;font-size:10.5px;font-variant-numeric:tabular-nums lining-nums;}
+.ladder li.got{color:var(--ink);}
+.ladder li.on{background:var(--ink);color:var(--paper);}
+.result .stats.res{margin-top:18px;}
+.rank{width:100%;margin-top:8px;border-collapse:collapse;border-top:1px solid var(--rule);font-size:13px;font-variant-numeric:tabular-nums lining-nums;}
+.rank th{padding:6px 8px 5px;border-bottom:1px solid var(--rule);font-size:10.5px;font-weight:400;letter-spacing:2px;color:var(--soft);text-align:right;}
+.rank td{padding:5px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;}
+.rank th:first-child,.rank td:first-child{text-align:left;padding-left:8px;}
+.rank td.g{font-family:var(--serif);font-size:17px;font-style:italic;}
+.rank td.g.top{color:var(--accent);}
+.rank td.sc{font-family:var(--serif);font-size:20px;}
+.rank td i{margin-left:8px;font-style:normal;font-size:10.5px;letter-spacing:1px;}
+.rank tr.now td{background:var(--accent-wash);color:var(--accent);}
+.block{margin-top:22px;padding-top:16px;border-top:1px solid var(--rule);}
+.block .lab{padding-top:0;}
+.badlist{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:8px;}
+.badlist span{display:inline-flex;align-items:baseline;gap:7px;}
+.badlist b{font-size:28px;font-weight:400;color:var(--bad);line-height:1.3;}
+.badlist i{font-style:normal;}
+.badlist small{font-size:12px;color:var(--soft);}
+.log{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--rule);}
+.log li{padding:13px 0 11px;border-bottom:1px solid var(--rule);}
+.log .fr{font-size:22px;line-height:1.5;}
+.log .ja{margin-top:2px;font-size:13px;line-height:1.75;color:var(--soft);}
+.log .ms{color:var(--bad);border-bottom:2px solid var(--bad-rule);}
+.log .hn{color:var(--hint);border-bottom:2px solid var(--rule-2);}
+.log .un{color:var(--faint);}
+.log .meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:5px;font-size:11.5px;color:var(--faint);}
+.spk{margin-left:auto;padding:2px 12px;border:1px solid var(--rule-2);border-radius:3px;background:transparent;cursor:pointer;font-size:11.5px;color:var(--soft);}
+.spk:hover{border-color:var(--ink);color:var(--ink);}
+.end{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:26px;}
+.alt{padding:12px 22px;font-size:14px;}
+
+@media(max-width:600px){
+  .wrap{padding:22px 14px 56px;}
+  .mast{flex-direction:column;align-items:flex-start;gap:2px;padding-bottom:10px;}
+  .mast h1{font-size:32px;}
+  .row{grid-template-columns:1fr;row-gap:6px;}
+  .lab{padding-top:0;}
+  .start{flex-direction:column;align-items:stretch;text-align:center;}
+  .stats.res{grid-template-columns:repeat(3,1fr);}
+  .stats.live{grid-template-columns:repeat(4,1fr);}
+  .hm{display:none;}
+  .verdict b{font-size:60px;}
+  .ladder b{font-size:15px;}
+  .ladder small{font-size:9.5px;}
+  .rank{font-size:12px;}
+  .rank th,.rank td{padding-left:4px;padding-right:4px;}
+  .rank td.sc{font-size:17px;}
+  .stats.res .st:nth-child(4){border-left:none;}
+  .stats.res .st:nth-child(-n+3){border-bottom:1px solid var(--rule);}
+  .st b{font-size:22px;}
+  .stage{padding:16px 14px 14px;min-height:230px;}
+  .frx{font-size:29px;}
+  .frx.m{font-size:25px;}
+  .frx.l{font-size:21px;}
+  .frx.xl{font-size:19px;}
+  .log .fr{font-size:19px;}
+  /* 打っているあいだは題字と注記をたたんで、キーボードが出てもお題が見えるようにする */
+  body.on .mast,body.on .foot{display:none;}
+  body.on .head{margin-top:0;}
+}
+/* キーボードのない端末では、キーの名前（Esc・Enter・Tab）を出さない */
+@media(pointer:coarse){.go small,.alt small,.tool small,.quit small{display:none;}}
+@media(prefers-reduced-motion:reduce){.bar i,.stage,.chip,.ime{transition:none;}}
