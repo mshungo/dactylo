@@ -3,7 +3,8 @@
    ほかのサイトやライブラリには何も頼らない（このフォルダの4つのファイルだけで動く）。
 
    しくみ
-   ・制限時間のあいだ、お題を次々に打つ。最初の1打で計測が始まる
+   ・開くと最初のお題がもう出ている。そのまま打ちはじめると計測が始まり、制限時間のあいだ、お題を次々に打つ
+   ・お題や打ち方の選択と説明は「設定」、級のめやすとランキングは「記録」のボタンの先にある
    ・打ち方は3つ：見て打つ → 聞いて打つ（つづりを隠す） → 思い出して打つ（訳だけ）
    ・アクサンは「文字のあとに記号」で打つ（é＝e → '）。é をそのまま打ってもよい
    ・まちがえたお題は次から出やすくなり、結果の画面でまちがえた文字を見直せる
@@ -232,7 +233,7 @@ function music(gi,best){
 }
 
 /* ---------- ゲームの進行 ---------- */
-let view="setup";      // setup＝お題えらび / ready＝最初のキーを待つ / play＝計測中 / result＝結果
+let view="ready";      // ready＝お題を出して最初のキーを待つ（開いたときの画面） / play＝計測中 / result＝結果 / setup＝設定 / records＝記録
 let G=null,inp=null,inPrev="",composing=false,ticker=0,imeTimer=0,missTimer=0;
 const coarse=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches);
 
@@ -245,17 +246,21 @@ function buildQueue(avoid){
   return q;
 }
 function newCur(it){return {it,U:makeUnits(it.fr,!S.opt.acc),pos:0,pre:"",um:0,miss:0,hints:0};}
-function startGame(){
-  fixOpt(true);
-  if(!pool(S.opt).length)return;
-  wake();stopMusic();
+/* お題を出して、最初のキーを待つ。user＝ボタンやキーから呼ばれたとき（ページを開いた直後は、音と声の用意がまだできない） */
+function startGame(user){
+  fixOpt(!!user);
+  clearInterval(ticker);
+  if(!pool(S.opt).length){view="setup";G=null;render();return;}
+  if(user)wake();
+  stopMusic();
   const q=buildQueue();
   G={o:Object.assign({},S.opt),q,qi:0,cur:newCur(q[0]),keys:0,miss:0,hints:0,done:0,combo:0,maxCombo:0,t0:0,left:S.opt.dur*1000,log:[],missCh:{},best:S.best[bestKey(S.opt)]||null};
   view="ready";
   render();
-  focusIn();
+  if(user||!coarse)focusIn();     // スマホでは、開いた直後はキーボードを出さない（お題の枠をタップすると出る）
   showItem();
 }
+function openPage(v){clearInterval(ticker);hush();stopMusic();G=null;view=v;render();}
 function nextItem(){return G.q[G.qi+1]||null;}
 function showItem(){
   paintStage();
@@ -263,7 +268,8 @@ function showItem(){
 }
 function startClock(){
   view="play";G.t0=performance.now();
-  const st=$("stage");if(st)st.classList.remove("wait");
+  const st=$("stage"),sec=$("sec");if(st)st.classList.remove("wait");if(sec)sec.classList.remove("wait");
+  document.body.classList.add("on");
   ticker=setInterval(tick,100);
 }
 function tick(){
@@ -327,7 +333,7 @@ function back(){
   c.pre="";G.keys=Math.max(0,G.keys-n);G.combo=Math.max(0,G.combo-n);
   paintStage();
 }
-function quit(){clearInterval(ticker);hush();stopMusic();view="setup";G=null;render();}
+function quit(){hush();startGame(true);}     // 途中でやめたら、新しいお題を出して待つ
 function finish(){
   clearInterval(ticker);
   logCur(false);
@@ -366,16 +372,11 @@ function flashMiss(){
 }
 function onKey(e){
   const ae=document.activeElement,onCtl=!!(ae&&ae!==inp&&/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(ae.tagName));
-  if(view==="setup"){
-    if(e.key==="Enter"&&!onCtl&&!e.isComposing){e.preventDefault();startGame();}
+  if(view==="setup"||view==="records"||view==="result"){
+    if((e.key==="Enter"&&!onCtl&&!e.isComposing)||e.key==="Escape"){e.preventDefault();startGame(true);}
     return;
   }
-  if(view==="result"){
-    if(e.key==="Enter"&&!onCtl&&!e.isComposing){e.preventDefault();startGame();}
-    else if(e.key==="Escape"){e.preventDefault();quit();}
-    return;
-  }
-  if(e.key==="Escape"){e.preventDefault();quit();return;}
+  if(e.key==="Escape"){e.preventDefault();if(view==="play")quit();return;}
   if(e.key==="Tab"){e.preventDefault();hint();return;}
   if(e.key==="Enter"){e.preventDefault();replay();return;}
   if(e.key==="Process"){imeWarn();return;}
@@ -403,8 +404,8 @@ function chips(name,list,cur,off){
 }
 function setupHTML(){
   const o=S.opt,kd=kindOf(o.kind),n=pool(o).length,b=S.best[bestKey(o)],md=MODES.find(m=>m.k===o.mode)||MODES[0],voice=!!frVoice();
-  const bi=b?gradeIx(b.s,o):-1,rk=rankHTML(o,null);
   return '<section class="setup">'+
+    '<div class="head"><div class="cfg">設定</div><button type="button" class="quit" id="back">もどる<small>Esc</small></button></div>'+
     '<p class="lead">制限時間のあいだ、出てくるフランス語を次々に打っていきます。お題は B2 から C2 の表現・構文と、ことわざ、古典の名句です。訳を見ながら何度も打つうちに、言い回しが手になじんできます。</p>'+
     '<div class="row"><div class="lab">お題</div><div class="ctl">'+chips("kind",KINDS,o.kind)+'<p class="sub">'+esc(kd.d)+'</p></div></div>'+
     (kd.sc.length>1?'<div class="row"><div class="lab">'+(o.kind==="cit"?"時代":"レベル")+'</div><div class="ctl">'+chips("scope",kd.sc,o.scope)+'<p class="sub">'+n+' 題</p></div></div>':
@@ -423,14 +424,25 @@ function setupHTML(){
       '<tr><td class="fr">ç</td><td><kbd>c</kbd><kbd>,</kbd></td><td class="fr">œ</td><td><kbd>o</kbd><kbd>e</kbd></td></tr></table>'+
       '<p class="note">日本語キーボードでは <kbd>\'</kbd> は Shift＋7、<kbd>`</kbd> は Shift＋@、<kbd>"</kbd> は Shift＋2 です。記号をまちがえたときは、delete（Backspace）で1打目の前に戻って打ち直せます。フランス語配列などで é をそのまま打ってもかまいません。大文字と小文字は区別しません。? ! : ; の前の空白も、表示のとおりに打ちます。</p>':
       '<p class="note">大文字と小文字は区別しません。é などをそのまま打ってもかまいません。? ! : ; の前の空白も、表示のとおりに打ちます。</p>')+
-    '<div class="start"><div class="best">'+(b?'この設定の自己ベスト <b>'+b.s+'</b> 点 · <b class="g'+(isTop(bi)?" top":"")+'">'+GRADES[bi].g+'</b> 級':'この設定ではまだ記録がありません')+
-      (S.tot.plays?'<small>これまでに '+S.tot.keys.toLocaleString()+' 打 · '+S.tot.items.toLocaleString()+' 題</small>':"")+'</div>'+
-      '<button type="button" class="go" id="go"'+(n?"":" disabled")+'>はじめる</button></div>'+
+    '<div class="start"><div class="best">'+esc(cfgText(o,true))+'<small>'+n+' 題</small></div>'+
+      '<button type="button" class="go" id="go"'+(n?"":" disabled")+'>この設定で打つ<small>Enter</small></button></div>'+
+    '<p class="note">例文はこのアプリのための書き下ろしです。名句は著作権の保護期間が終わった作家のものに限り、訳は自前でつけています。記録とランキングはこの端末の中だけに残ります。</p>'+
+  '</section>';
+}
+/* 記録：いまの設定での自己ベスト、級のめやす、ランキング */
+function recordsHTML(){
+  const o=S.opt,b=S.best[bestKey(o)],bi=b?gradeIx(b.s,o):-1,rk=rankHTML(o,null);
+  return '<section class="records">'+
+    '<div class="head"><div class="cfg">記録 · '+esc(cfgText(o,true))+'</div><button type="button" class="quit" id="back">もどる<small>Esc</small></button></div>'+
+    '<div class="start"><div class="best">'+(b?'自己ベスト <b>'+b.s+'</b> 点 · <b class="g'+(isTop(bi)?" top":"")+'">'+GRADES[bi].g+'</b> 級':'この設定ではまだ記録がありません')+
+      (S.tot.plays?'<small>これまでに '+S.tot.keys.toLocaleString()+' 打 · '+S.tot.items.toLocaleString()+' 題</small>':"")+'</div></div>'+
     '<div class="block"><div class="lab">級のめやす</div>'+
-      '<p class="note">「'+esc(cfgText(o,true))+'」で、それぞれの級に届くスコアです。'+
+      '<p class="note">それぞれの級に届くスコアです。'+
         (b?(bi>0?'いまは '+GRADES[bi].g+' 級で、'+GRADES[bi-1].g+' 級まであと '+(need(bi-1,o)-b.s)+' 点です。':'いまは最高位の SSS 級です。'):"")+'</p>'+
       ladderHTML(o,bi)+'</div>'+
-    (rk?'<div class="block"><div class="lab">ランキング</div><p class="note">この設定で、この端末に残っている上位 '+RANK_MAX+' 回です。</p>'+rk+'</div>':"")+
+    '<div class="block"><div class="lab">ランキング</div>'+
+      (rk?'<p class="note">この設定で、この端末に残っている上位 '+RANK_MAX+' 回です。</p>'+rk:'<p class="note">まだ記録がありません。</p>')+'</div>'+
+    '<p class="note">ほかのお題や打ち方の記録は、「設定」で切り替えると見られます。</p>'+
   '</section>';
 }
 /* 級のはしご：F から SSS まで、この設定で要るスコアを並べる。gi＝いまの級（なければ -1） */
@@ -455,8 +467,10 @@ function cfgText(o,withDur){
 }
 function stageHTML(){
   const o=G.o,voice=!!frVoice();
-  return '<section class="play">'+
-    '<div class="head"><div class="cfg">'+esc(cfgText(o))+(G.best?' · 自己ベスト '+G.best.s+' 点':"")+'</div><button type="button" class="quit" id="quit">やめる<small>Esc</small></button></div>'+
+  return '<section class="play wait" id="sec">'+
+    '<div class="head"><div class="cfg">'+esc(cfgText(o,true))+(G.best?' · 自己ベスト '+G.best.s+' 点':"")+'</div>'+
+      '<div class="menu"><button type="button" class="quit" id="rec">記録</button><button type="button" class="quit" id="set">設定</button></div>'+
+      '<button type="button" class="quit" id="quit">やめる<small>Esc</small></button></div>'+
     '<div class="stats live">'+
       '<div class="st"><span>ペース</span><b id="sGrade" class="g">–</b><i>級</i></div>'+
       '<div class="st"><span>スコア</span><b id="sScore">0</b></div>'+
@@ -470,7 +484,7 @@ function stageHTML(){
       '<div class="ja" id="ja"></div>'+
       '<div class="frx" id="fr" lang="fr"></div>'+
       '<div class="key" id="key"></div>'+
-      '<div class="waitmsg">'+(coarse?"ここをタップして、打ちはじめるとスタートします":"キーを打つとスタートします")+'</div>'+
+      '<div class="waitmsg"><b>スタート！</b><small>'+(coarse?"ここをタップして打ちはじめる":"このまま打ちはじめる")+'</small></div>'+
       '<div class="ime" id="ime">日本語入力がオンになっています。半角英数に切り替えてください。</div>'+
       '<input id="in" class="in" type="text" inputmode="text" lang="fr" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="ここにフランス語を打つ">'+
     '</div>'+
@@ -591,13 +605,14 @@ function resultHTML(){
         '<div class="meta">'+(tg?'<span>'+esc(tg)+'</span>':"")+(voice?'<button type="button" class="spk" data-say="'+i+'">聞く</button>':"")+'</div></li>';}).join("")+'</ol></div>';
   }
   h+='<div class="end"><button type="button" class="go" id="again">もう一度<small>Enter</small></button>'+
-    '<button type="button" class="alt" id="back">お題を変える<small>Esc</small></button></div></section>';
+    '<button type="button" class="alt" id="set">設定</button></div></section>';
   return h;
 }
 function render(){
   const app=$("app");if(!app)return;
-  document.body.classList.toggle("on",view==="ready"||view==="play");
+  document.body.classList.toggle("on",view==="play");     // せまい画面では、打っているあいだ題字をたたむ
   if(view==="setup"){fixOpt();app.innerHTML=setupHTML();inp=null;}
+  else if(view==="records"){app.innerHTML=recordsHTML();inp=null;}
   else if(view==="result"){app.innerHTML=resultHTML();inp=null;}
   else{
     app.innerHTML=stageHTML();
@@ -611,7 +626,7 @@ function render(){
 }
 function onClick(e){
   const t=e.target.closest?e.target.closest("button"):null;
-  if(!t){if((view==="ready"||view==="play")&&e.target.closest&&e.target.closest("#stage")){wake();focusIn();}return;}
+  if(!t){if((view==="ready"||view==="play")&&e.target.closest&&e.target.closest("#stage")){wake();focusIn();if(coarse)document.body.classList.add("on");}return;}
   if(t.dataset.set){
     const k=t.dataset.set,v=t.dataset.v;
     S.opt[k]=(k==="dur"||k==="acc")?Number(v):v;
@@ -619,8 +634,10 @@ function onClick(e){
   }
   if(t.dataset.tog){S.opt[t.dataset.tog]=S.opt[t.dataset.tog]?0:1;save();render();return;}
   if(t.dataset.say!=null){const e2=G&&G.log[Number(t.dataset.say)];if(e2)say(e2.it,true);return;}
-  if(t.id==="go"||t.id==="again"){startGame();return;}
-  if(t.id==="back"||t.id==="quit"){quit();return;}
+  if(t.id==="go"||t.id==="again"||t.id==="back"){startGame(true);return;}
+  if(t.id==="quit"){quit();return;}
+  if(t.id==="set"){openPage("setup");return;}
+  if(t.id==="rec"){openPage("records");return;}
   if(t.id==="re"){replay();focusIn();return;}
   if(t.id==="hint"){hint();focusIn();return;}
 }
@@ -629,8 +646,12 @@ function init(){
   S=load();
   document.addEventListener("keydown",onKey);
   document.addEventListener("click",onClick);
-  try{if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{if(view==="setup")render();};}catch(e){}
-  render();
+  /* 声の一覧は遅れて届く。設定の画面なら作り直し、まだ打ちはじめていないなら「もう一度聞く」のボタンを出し直す */
+  try{if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{
+    if(view==="setup")render();
+    else if(view==="ready"&&G&&!G.keys&&!G.miss){const f=inp&&document.activeElement===inp;render();if(f)focusIn();paintStage();}
+  };}catch(e){}
+  startGame(false);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 window.DACTYLO={get items(){return ITEMS;},get game(){return G;},get view(){return view;},feed,makeUnits,step};
