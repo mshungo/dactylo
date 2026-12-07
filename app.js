@@ -159,24 +159,34 @@ function noise(){
 function burst(at,dur,type,freq,q,vol){
   const s=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();
   s.buffer=noise();f.type=type;f.frequency.value=freq;f.Q.value=q;
-  g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.001,at+dur);
+  g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.0001,at+dur);
   s.connect(f);f.connect(g);g.connect(out);s.start(at,Math.random()*.1);s.stop(at+dur+.01);
 }
-/* 打鍵音「カシャ」：キーが底に当たる音（カ）＋金属のこすれる高い音（シャ）＋机に伝わる低い音。1打ごとに少しだけ高さを変える */
+/* 打鍵音「カシャ」：キーが当たる一瞬の音（カ）＋こすれる高い音（シャ）。軽い音にとどめ、低い音は入れない（低い音を足すと「どこどこ」と重くなる）。
+   1打ごとに少しだけ高さを変える。VOL は音の出口（out）で上がるぶんを打ち消す係数 */
+const VOL=.8;
 function clack(space){
   if(!sound())return;
   try{
-    const t=actx.currentTime,v=.88+Math.random()*.24;
-    burst(t,.05,"bandpass",(space?1300:2900)*v,.7,space?1.1:.95);
-    burst(t+.006,.1,"highpass",6000,.7,space?.22:.3);
-    tone((space?150:230)*v,t,.08,"triangle",space?.5:.35,(space?75:115)*v);
+    const t=actx.currentTime,v=.9+Math.random()*.2;
+    burst(t,.022,"bandpass",(space?1500:2600)*v,1.4,(space?.5:.42)*VOL);
+    burst(t+.012,.05,"highpass",5200*v,.7,.1*VOL);
   }catch(e){}
 }
-function blip(){if(sound()){try{const t=actx.currentTime;tone(165,t,.14,"square",.16,110);tone(196,t,.14,"triangle",.3,131);}catch(e){}}}
-/* 1題を打ち終えたときの、タイプライターの行末のベル */
-function bell(){if(sound()){try{const t=actx.currentTime+.04;tone(2093,t,.7,"sine",.24);tone(3136,t,.4,"sine",.09);}catch(e){}}}
+/* ミスの音：低く短い音をひとつ */
+function blip(){
+  if(!sound())return;
+  try{
+    const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
+    o.type="sine";o.frequency.value=196;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12*VOL,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.07);
+    o.connect(g);g.connect(out);o.start(t);o.stop(t+.09);
+  }catch(e){}
+}
+/* 1題を打ち終えたときの、タイプライターの行末のベル。打鍵音より目立たない大きさにする */
+function bell(){if(sound()){try{const t=actx.currentTime+.04;tone(2093,t,.6,"sine",.07);tone(3136,t,.35,"sine",.028);}catch(e){}}}
 /* 残り5秒からの、1秒ごとの小さな音 */
-function pip(last){if(sound()){try{tone(last?1318.5:880,actx.currentTime,last?.3:.09,"triangle",.22);}catch(e){}}}
+function pip(last){if(sound()){try{tone(last?1318.5:880,actx.currentTime,last?.3:.09,"triangle",.09);}catch(e){}}}
 
 /* ---------- 結果の音楽（このアプリのために作った短い曲。級が高いほど長く、華やかになる） ---------- */
 /* 音は [高さ（MIDI番号）, 始まり（拍）, 長さ（拍）]。1拍は 0.15 秒 */
@@ -193,8 +203,9 @@ const TUNES=[
    bass:[[48,0,3],[48,3,3],[43,6,2],[41,8,2],[43,10,2],[43,12,2],[48,14,5]],end:19}
 ];
 /* のびる音（旋律・和音・低音用）。あとで止められるように覚えておく */
-function note(m,at,dur,type,vol){
-  const o=actx.createOscillator(),g=actx.createGain(),hold=at+Math.max(.03,dur*.65);
+const MUSIC_VOL=.5;   // 軽い打鍵音に合わせて聞いているところへ、曲だけが大きく鳴らないようにする
+function note(m,at,dur,type,v0){
+  const o=actx.createOscillator(),g=actx.createGain(),hold=at+Math.max(.03,dur*.65),vol=v0*MUSIC_VOL;
   o.type=type;o.frequency.value=440*Math.pow(2,(m-69)/12);
   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+.015);
   g.gain.setValueAtTime(vol,hold);g.gain.exponentialRampToValueAtTime(.0001,at+dur+.18);
