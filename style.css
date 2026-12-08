@@ -94,9 +94,9 @@ kbd{display:inline-block;min-width:24px;padding:0 7px;margin:0 2px;border:1px so
 .stage{position:relative;margin-top:16px;padding:22px 26px 18px;min-height:250px;background:var(--sheet);border:1px solid var(--rule);cursor:text;
   transition:background .12s,border-color .12s;}
 .stage.miss{background:var(--bad-wash);border-color:var(--bad-rule);}
-.tag{min-height:22px;font-size:12px;letter-spacing:.5px;color:var(--soft);}
-.ja{margin-top:4px;font-size:15.5px;line-height:1.85;}
-.frx{margin-top:14px;font-family:var(--serif);font-size:38px;line-height:1.45;color:var(--ink);}
+/* 訳は、フランス語の次に目に入る大きさと太さにする（レベルや文法のメモは、打つ画面には出さない） */
+.stage .ja{font-size:21px;font-weight:700;line-height:1.65;letter-spacing:.5px;}
+.frx{margin-top:16px;font-family:var(--serif);font-size:38px;line-height:1.45;color:var(--ink);}
 .frx.m{font-size:31px;}
 .frx.l{font-size:26px;line-height:1.5;}
 .frx.xl{font-size:22px;line-height:1.55;}
@@ -209,6 +209,7 @@ kbd{display:inline-block;min-width:24px;padding:0 7px;margin:0 2px;border:1px so
   .stats.res .st:nth-child(-n+3){border-bottom:1px solid var(--rule);}
   .st b{font-size:22px;}
   .stage{padding:16px 14px 14px;min-height:230px;}
+  .stage .ja{font-size:18px;line-height:1.6;}
   .frx{font-size:29px;}
   .frx.m{font-size:25px;}
   .frx.l{font-size:21px;}

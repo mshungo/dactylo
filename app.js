@@ -52,10 +52,10 @@ if(typeof document==="undefined"){module.exports={makeUnits,step,normIn,MARK};re
 /* ---------- お題 ---------- */
 const LV=[{k:"all",t:"すべて"},{k:"B2",t:"B2"},{k:"C1",t:"C1"},{k:"C2",t:"C2"}];
 const KINDS=[
-  {k:"phr",t:"例文",d:"接続法・譲歩・倒置など上級の構文を使った書き下ろしの文で、文法の要点が上に出ます。構文は大まじめですが、中身は猫や靴下や月曜日の話です。",sc:LV},
-  {k:"loc",t:"表現",d:"接続の言い回しや熟語。短いので、まず手を慣らすのに向いています。",sc:LV},
-  {k:"prov",t:"ことわざ",d:"作者のない言い伝え。直訳と、対応する日本語のことわざが出ます。",sc:[{k:"all",t:"すべて"}]},
-  {k:"cit",t:"名句",d:"著作権の保護期間が終わった作家の一節。出典が上に出ます。",
+  {k:"phr",t:"例文",d:"接続法・譲歩・倒置など上級の構文を使った書き下ろしの文です。構文は大まじめですが、中身は猫や靴下や月曜日の話です。打つ画面には訳だけが出て、レベルと文法の要点は結果の画面で見られます。",sc:LV},
+  {k:"loc",t:"表現",d:"接続の言い回しや熟語。短いので、まず手を慣らすのに向いています。レベルは結果の画面で見られます。",sc:LV},
+  {k:"prov",t:"ことわざ",d:"作者のない言い伝え。打つ画面には直訳が出て、対応する日本語のことわざは結果の画面で見られます。",sc:[{k:"all",t:"すべて"}]},
+  {k:"cit",t:"名句",d:"著作権の保護期間が終わった作家の一節。出典は結果の画面で見られます。",
     sc:[{k:"all",t:"すべて"},{k:"a",t:"16世紀まで"},{k:"b",t:"17世紀"},{k:"c",t:"18世紀"},{k:"d",t:"19世紀〜"}]}
 ];
 const MODES=[
@@ -461,14 +461,15 @@ function rankHTML(o,now){
         '<td class="hm">'+(e.k/o.dur).toFixed(1)+' 打/秒</td><td>'+(t?Math.round(e.k/t*1000)/10:0)+' %</td><td>'+esc(e.d||"")+'</td></tr>';
     }).join("")+'</tbody></table>';
 }
-function cfgText(o,withDur){
+/* いまの設定を1行で。noScope＝レベル（時代）を入れない：打つ画面にはレベルを出さない */
+function cfgText(o,withDur,noScope){
   const kd=kindOf(o.kind),sc=kd.sc.find(x=>x.k===o.scope),md=MODES.find(m=>m.k===o.mode);
-  return [kd.t,kd.sc.length>1&&sc?sc.t:"",md.t,withDur?o.dur+" 秒":""].filter(Boolean).join(" · ");
+  return [kd.t,!noScope&&kd.sc.length>1&&sc?sc.t:"",md.t,withDur?o.dur+" 秒":""].filter(Boolean).join(" · ");
 }
 function stageHTML(){
   const o=G.o,voice=!!frVoice();
   return '<section class="play wait" id="sec">'+
-    '<div class="head"><div class="cfg">'+esc(cfgText(o,true))+(G.best?' · 自己ベスト '+G.best.s+' 点':"")+'</div>'+
+    '<div class="head"><div class="cfg">'+esc(cfgText(o,true,true))+(G.best?' · 自己ベスト '+G.best.s+' 点':"")+'</div>'+
       '<div class="menu"><button type="button" class="quit" id="rec">記録</button><button type="button" class="quit" id="set">設定</button></div>'+
       '<button type="button" class="quit" id="quit">やめる<small>Esc</small></button></div>'+
     '<div class="stats live">'+
@@ -480,7 +481,6 @@ function stageHTML(){
       '<div class="st hm"><span>完了</span><b id="sDone">0</b><i>題</i></div></div>'+
     '<div class="clock" id="clock"><div class="bar"><i id="bar"></i></div><div class="left"><b id="left">'+o.dur+'</b> 秒</div></div>'+
     '<div class="stage wait" id="stage">'+
-      '<div class="tag" id="tag"></div>'+
       '<div class="ja" id="ja"></div>'+
       '<div class="frx" id="fr" lang="fr"></div>'+
       '<div class="key" id="key"></div>'+
@@ -516,7 +516,6 @@ function paintStage(){
     fr.innerHTML=h+(open?"</span>":"");fr.dataset.id=G.done+"/"+it.id;
     const n=c.U.length;fr.className="frx"+(n>95?" xl":n>60?" l":n>30?" m":"");
     $("ja").textContent=it.ja;
-    $("tag").textContent=tagOf(it);
     const nx=nextItem(),ne=$("next");
     ne.textContent=nx?(mode==="see"?nx.fr.replace(/'/g,"’"):nx.ja):"";ne.lang=mode==="see"?"fr":"ja";ne.className=mode==="see"?"fr":"";
   }
