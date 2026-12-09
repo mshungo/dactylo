@@ -4,7 +4,8 @@
 
    しくみ
    ・開くと最初のお題がもう出ている。そのまま打ちはじめると計測が始まり、制限時間のあいだ、お題を次々に打つ
-   ・お題や打ち方の選択と説明は「設定」、級のめやすとランキングは「記録」のボタンの先にある
+   ・お題や打ち方の選択と説明は ⚙（設定）、級のめやすとランキングは ★（記録）のボタンの先にある
+   ・画面の文字は最小限にする。打つ画面に出すのは訳とフランス語、級・スコア・ミス（−n）・残り秒数だけ
    ・打ち方は3つ：見て打つ → 聞いて打つ（つづりを隠す） → 思い出して打つ（訳だけ）
    ・アクサンは「文字のあとに記号」で打つ（é＝e → '）。é をそのまま打ってもよい
    ・まちがえたお題は次から出やすくなり、結果の画面でまちがえた文字を見直せる
@@ -52,16 +53,16 @@ if(typeof document==="undefined"){module.exports={makeUnits,step,normIn,MARK};re
 /* ---------- お題 ---------- */
 const LV=[{k:"all",t:"すべて"},{k:"B2",t:"B2"},{k:"C1",t:"C1"},{k:"C2",t:"C2"}];
 const KINDS=[
-  {k:"phr",t:"例文",d:"接続法・譲歩・倒置など上級の構文を使った書き下ろしの文です。構文は大まじめですが、中身は猫や靴下や月曜日の話です。",sc:LV},
-  {k:"loc",t:"表現",d:"接続の言い回しや熟語。短いので、まず手を慣らすのに向いています。",sc:LV},
-  {k:"prov",t:"ことわざ",d:"作者のない言い伝え。打つ画面には直訳が出て、対応する日本語のことわざは結果の画面で見られます。",sc:[{k:"all",t:"すべて"}]},
-  {k:"cit",t:"名句",d:"著作権の保護期間が終わった作家の一節。出典は結果の画面で見られます。",
+  {k:"phr",t:"例文",d:"上級の構文を使った書き下ろしの文。中身は猫や靴下や月曜日の話です。",sc:LV},
+  {k:"loc",t:"表現",d:"接続の言い回しや熟語。短め。",sc:LV},
+  {k:"prov",t:"ことわざ",d:"直訳が出ます。対応する日本語のことわざは結果に。",sc:[{k:"all",t:"すべて"}]},
+  {k:"cit",t:"名句",d:"保護期間が終わった作家の一節。出典は結果に。",
     sc:[{k:"all",t:"すべて"},{k:"a",t:"16世紀まで"},{k:"b",t:"17世紀"},{k:"c",t:"18世紀"},{k:"d",t:"19世紀〜"}]}
 ];
 const MODES=[
-  {k:"see",t:"見て打つ",d:"フランス語と訳を見ながら写します。まずはここから始めてください。"},
-  {k:"hear",t:"聞いて打つ",d:"フランス語は隠れます。読み上げと訳をたよりに、つづりを思い出しながら打ちます。3回まちがえると、その文字が見えます。"},
-  {k:"recall",t:"思い出して打つ",d:"訳だけを見て打ちます。打ち終えると読み上げが流れて、答え合わせになります。3回まちがえると、その文字が見えます。"}
+  {k:"see",t:"見て打つ",d:"フランス語と訳を見て写す。"},
+  {k:"hear",t:"聞いて打つ",d:"つづりは隠れ、読み上げと訳をたよりに打つ。3回まちがえると文字が出ます。"},
+  {k:"recall",t:"思い出して打つ",d:"訳だけを見て打つ。3回まちがえると文字が出ます。"}
 ];
 const DURS=[60,120,180];
 const ITEMS=((window.DACTYLO_DATA||{}).items||[]).map(it=>Object.assign({id:it.k+":"+it.fr},it));
@@ -401,46 +402,40 @@ function chips(name,list,cur,off){
   }).join("")+'</div>';
 }
 function setupHTML(){
-  const o=S.opt,kd=kindOf(o.kind),n=pool(o).length,b=S.best[bestKey(o)],md=MODES.find(m=>m.k===o.mode)||MODES[0],voice=!!frVoice();
+  const o=S.opt,kd=kindOf(o.kind),n=pool(o).length,md=MODES.find(m=>m.k===o.mode)||MODES[0],voice=!!frVoice();
   return '<section class="setup">'+
-    '<div class="head"><div class="cfg">設定</div><button type="button" class="quit" id="back">もどる<small>Esc</small></button></div>'+
-    '<p class="lead">制限時間のあいだ、出てくるフランス語を次々に打っていきます。お題は B2 から C2 の表現・構文と、ことわざ、古典の名句です。訳を見ながら何度も打つうちに、言い回しが手になじんできます。</p>'+
+    '<div class="head"><div class="cfg">設定</div>'+BACK+'</div>'+
     '<div class="row"><div class="lab">お題</div><div class="ctl">'+chips("kind",KINDS,o.kind)+'<p class="sub">'+esc(kd.d)+'</p></div></div>'+
     (kd.sc.length>1?'<div class="row"><div class="lab">'+(o.kind==="cit"?"時代":"レベル")+'</div><div class="ctl">'+chips("scope",kd.sc,o.scope)+'<p class="sub">'+n+' 題</p></div></div>':
       '<div class="row"><div class="lab">題数</div><div class="ctl"><p class="sub solo">'+n+' 題</p></div></div>')+
     '<div class="row"><div class="lab">打ち方</div><div class="ctl">'+chips("mode",MODES,o.mode,x=>x.k==="hear"&&!voice)+
-      '<p class="sub">'+esc(md.d)+(voice?"":'<br><span class="warn">この端末にはフランス語の読み上げの声が入っていないため、「聞いて打つ」は選べません。ほかの打ち方は音声なしで使えます。</span>')+'</p></div></div>'+
+      '<p class="sub">'+esc(md.d)+(voice?"":'<br><span class="warn">この端末にはフランス語の声がないため、「聞いて打つ」は選べません。</span>')+'</p></div></div>'+
     '<div class="row"><div class="lab">時間</div><div class="ctl">'+chips("dur",DURS.map(d=>({k:d,t:d+" 秒"})),o.dur)+'</div></div>'+
     '<div class="row"><div class="lab">アクサン</div><div class="ctl">'+chips("acc",[{k:1,t:"打つ"},{k:0,t:"省略する"}],o.acc?1:0)+
-      '<p class="sub">'+(o.acc?"é は e のあとに ' を打ちます。どのアクサンかを自分で選ぶことになるので、つづりが正確に身につきます。":"é は e だけで進みます。キーボードに慣れるまでの設定です。")+'</p></div></div>'+
+      (o.acc?"":'<p class="sub">é は e だけで進みます。</p>')+'</div></div>'+
     '<div class="row"><div class="lab">音</div><div class="ctl"><div class="chips">'+
-      '<button type="button" class="chip'+(o.voice&&voice?" on":"")+'" data-tog="voice" aria-pressed="'+!!(o.voice&&voice)+'"'+(voice?"":" disabled")+'>フランス語の読み上げ</button>'+
+      '<button type="button" class="chip'+(o.voice&&voice?" on":"")+'" data-tog="voice" aria-pressed="'+!!(o.voice&&voice)+'"'+(voice?"":" disabled")+'>読み上げ</button>'+
       '<button type="button" class="chip'+(o.se?" on":"")+'" data-tog="se" aria-pressed="'+!!o.se+'">打鍵音と音楽</button></div></div></div>'+
-    (o.acc?'<table class="acc"><caption>アクサンの打ち方（文字のあとに記号）</caption>'+
+    (o.acc?'<table class="acc"><caption>アクサン（文字のあとに記号）</caption>'+
       '<tr><td class="fr">é</td><td><kbd>e</kbd><kbd>\'</kbd></td><td class="fr">è à ù</td><td><kbd>e</kbd><kbd>`</kbd></td></tr>'+
       '<tr><td class="fr">ê â î ô û</td><td><kbd>e</kbd><kbd>^</kbd></td><td class="fr">ë ï ü</td><td><kbd>e</kbd><kbd>"</kbd></td></tr>'+
       '<tr><td class="fr">ç</td><td><kbd>c</kbd><kbd>,</kbd></td><td class="fr">œ</td><td><kbd>o</kbd><kbd>e</kbd></td></tr></table>'+
-      '<p class="note">日本語キーボードでは <kbd>\'</kbd> は Shift＋7、<kbd>`</kbd> は Shift＋@、<kbd>"</kbd> は Shift＋2 です。記号をまちがえたときは、delete（Backspace）で1打目の前に戻って打ち直せます。フランス語配列などで é をそのまま打ってもかまいません。大文字と小文字は区別しません。? ! : ; の前の空白も、表示のとおりに打ちます。</p>':
-      '<p class="note">大文字と小文字は区別しません。é などをそのまま打ってもかまいません。? ! : ; の前の空白も、表示のとおりに打ちます。</p>')+
-    '<div class="start"><div class="best">'+esc(cfgText(o,true))+'<small>'+n+' 題</small></div>'+
-      '<button type="button" class="go" id="go"'+(n?"":" disabled")+'>この設定で打つ<small>Enter</small></button></div>'+
-    '<p class="note">例文はこのアプリのための書き下ろしです。名句は著作権の保護期間が終わった作家のものに限り、訳は自前でつけています。記録とランキングはこの端末の中だけに残ります。</p>'+
+      '<p class="note">日本語キーボード：<kbd>\'</kbd> ＝ Shift＋7、<kbd>`</kbd> ＝ Shift＋@、<kbd>"</kbd> ＝ Shift＋2。記号をまちがえたら <kbd>⌫</kbd>（delete）で打ち直し。é をそのまま打ってもかまいません。</p>':"")+
+    '<div class="start"><div class="best"></div>'+
+      '<button type="button" class="go" id="go"'+(n?"":" disabled")+'>OK<small>Enter</small></button></div>'+
+    '<p class="note">例文は書き下ろし、名句は保護期間が終わった作家のもの（訳は自前）。記録はこの端末の中だけに残ります。</p>'+
   '</section>';
 }
-/* 記録：いまの設定での自己ベスト、級のめやす、ランキング */
+/* 記録：いまの設定での自己ベスト、級のはしご、ランキング */
 function recordsHTML(){
   const o=S.opt,b=S.best[bestKey(o)],bi=b?gradeIx(b.s,o):-1,rk=rankHTML(o,null);
   return '<section class="records">'+
-    '<div class="head"><div class="cfg">記録 · '+esc(cfgText(o,true))+'</div><button type="button" class="quit" id="back">もどる<small>Esc</small></button></div>'+
-    '<div class="start"><div class="best">'+(b?'自己ベスト <b>'+b.s+'</b> 点 · <b class="g'+(isTop(bi)?" top":"")+'">'+GRADES[bi].g+'</b> 級':'この設定ではまだ記録がありません')+
-      (S.tot.plays?'<small>これまでに '+S.tot.keys.toLocaleString()+' 打 · '+S.tot.items.toLocaleString()+' 題</small>':"")+'</div></div>'+
-    '<div class="block"><div class="lab">級のめやす</div>'+
-      '<p class="note">それぞれの級に届くスコアです。'+
-        (b?(bi>0?'いまは '+GRADES[bi].g+' 級で、'+GRADES[bi-1].g+' 級まであと '+(need(bi-1,o)-b.s)+' 点です。':'いまは最高位の SSS 級です。'):"")+'</p>'+
-      ladderHTML(o,bi)+'</div>'+
-    '<div class="block"><div class="lab">ランキング</div>'+
-      (rk?'<p class="note">この設定で、この端末に残っている上位 '+RANK_MAX+' 回です。</p>'+rk:'<p class="note">まだ記録がありません。</p>')+'</div>'+
-    '<p class="note">ほかのお題や打ち方の記録は、「設定」で切り替えると見られます。</p>'+
+    '<div class="head"><div class="cfg">'+esc(cfgText(o,true))+'</div>'+BACK+'</div>'+
+    '<div class="start"><div class="best">'+(b?'★ <b>'+b.s+'</b> <b class="g'+(isTop(bi)?" top":"")+'">'+GRADES[bi].g+'</b>'+(bi>0?'<span class="to">'+GRADES[bi-1].g+' まで あと '+(need(bi-1,o)-b.s)+'</span>':""):'—')+
+      (S.tot.plays?'<small>'+S.tot.keys.toLocaleString()+' 打 · '+S.tot.items.toLocaleString()+' 題</small>':"")+'</div></div>'+
+    ladderHTML(o,bi)+
+    (rk?'<div class="block flat">'+rk+'</div>':"")+
+    '<p class="note">スコア ＝ 正しい打鍵 − ミス。級は1分あたりのスコアで決まります。</p>'+
   '</section>';
 }
 /* 級のはしご：F から SSS まで、この設定で要るスコアを並べる。gi＝いまの級（なければ -1） */
@@ -451,10 +446,10 @@ function ladderHTML(o,gi){
 function rankHTML(o,now){
   const L=S.rank[bestKey(o)]||[];
   if(!L.length)return "";
-  return '<table class="rank"><thead><tr><th>順位</th><th>級</th><th>スコア</th><th class="hm">速度</th><th>正確さ</th><th>日付</th></tr></thead><tbody>'+
+  return '<table class="rank"><tbody>'+
     L.map((e,i)=>{
       const t=e.k+e.m,gi=gradeIx(e.s,o);
-      return '<tr'+(e===now?' class="now"':"")+'><td>'+(i+1)+' 位'+(e===now?'<i>今回</i>':"")+'</td>'+
+      return '<tr'+(e===now?' class="now"':"")+'><td>'+(i+1)+' 位</td>'+
         '<td class="g'+(isTop(gi)?" top":"")+'">'+GRADES[gi].g+'</td><td class="sc">'+e.s+'</td>'+
         '<td class="hm">'+(e.k/o.dur).toFixed(1)+' 打/秒</td><td>'+(t?Math.round(e.k/t*1000)/10:0)+' %</td><td>'+esc(e.d||"")+'</td></tr>';
     }).join("")+'</tbody></table>';
@@ -464,34 +459,40 @@ function cfgText(o,withDur,noScope){
   const kd=kindOf(o.kind),sc=kd.sc.find(x=>x.k===o.scope),md=MODES.find(m=>m.k===o.mode);
   return [kd.t,!noScope&&kd.sc.length>1&&sc?sc.t:"",md.t,withDur?o.dur+" 秒":""].filter(Boolean).join(" · ");
 }
+/* もどるボタン（設定・記録の画面） */
+const BACK='<button type="button" class="quit ic" id="back" title="もどる" aria-label="もどる">←<small>Esc</small></button>';
 function stageHTML(){
   const o=G.o,voice=!!frVoice();
   return '<section class="play wait" id="sec">'+
-    '<div class="head"><div class="cfg">'+esc(cfgText(o,true,true))+(G.best?' · 自己ベスト '+G.best.s+' 点':"")+'</div>'+
-      '<div class="menu"><button type="button" class="quit" id="rec">記録</button><button type="button" class="quit" id="set">設定</button></div>'+
-      '<button type="button" class="quit" id="quit">やめる<small>Esc</small></button></div>'+
-    '<div class="stats live">'+
-      '<div class="st"><span>ペース</span><b id="sGrade" class="g">–</b><i>級</i></div>'+
-      '<div class="st"><span>スコア</span><b id="sScore">0</b></div>'+
-      '<div class="st"><span>ミス</span><b id="sMiss" class="bad">0</b></div>'+
-      '<div class="st hm"><span>速度</span><b id="sSpd">0.0</b><i>打/秒</i></div>'+
-      '<div class="st"><span>連続</span><b id="sCombo">0</b><i>打</i></div>'+
-      '<div class="st hm"><span>完了</span><b id="sDone">0</b><i>題</i></div></div>'+
-    '<div class="clock" id="clock"><div class="bar"><i id="bar"></i></div><div class="left"><b id="left">'+o.dur+'</b> 秒</div></div>'+
+    '<div class="head">'+
+      /* 打っているあいだだけ出る：いまのペースの級・スコア・ミス（−n） */
+      '<div class="live"><b id="sGrade" class="g" title="いまのペースの級"></b><b id="sScore" title="スコア">0</b><b id="sMiss" class="bad" title="ミス"></b></div>'+
+      '<div class="menu">'+
+        '<button type="button" class="quit ic" id="rec" title="記録" aria-label="記録">★'+(G.best?'<b>'+G.best.s+'</b>':"")+'</button>'+
+        '<button type="button" class="quit ic" id="set" title="設定" aria-label="設定">⚙\uFE0E</button></div>'+
+      '<button type="button" class="quit ic" id="quit" title="やめる" aria-label="やめる">×<small>Esc</small></button></div>'+
+    '<div class="clock" id="clock"><div class="bar"><i id="bar"></i></div><div class="left"><b id="left">'+o.dur+'</b></div></div>'+
     '<div class="stage wait" id="stage">'+
       '<div class="ja" id="ja"></div>'+
       '<div class="frx" id="fr" lang="fr"></div>'+
       '<div class="key" id="key"></div>'+
-      '<div class="waitmsg"><b>スタート！</b><small>'+(coarse?"ここをタップして打ちはじめる":"このまま打ちはじめる")+'</small></div>'+
+      '<div class="waitmsg"><b>スタート！</b></div>'+
       '<div class="ime" id="ime">日本語入力がオンになっています。半角英数に切り替えてください。</div>'+
       '<input id="in" class="in" type="text" inputmode="text" lang="fr" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="ここにフランス語を打つ">'+
     '</div>'+
-    '<div class="nextrow"><span>次</span><div id="next"></div></div>'+
+    '<div class="nextrow"><div id="next"></div></div>'+
     '<div class="tools">'+
-      (o.mode!=="recall"&&voice?'<button type="button" class="tool" id="re">もう一度聞く<small>Enter</small></button>':"")+
-      (o.mode!=="see"?'<button type="button" class="tool" id="hint">1文字見る<small>Tab</small></button>':"")+
+      (o.mode!=="recall"&&voice?'<button type="button" class="tool ic" id="re" title="もう一度聞く" aria-label="もう一度聞く">♪<small>Enter</small></button>':"")+
+      (o.mode!=="see"?'<button type="button" class="tool ic" id="hint" title="1文字見る" aria-label="1文字見る">?<small>Tab</small></button>':"")+
     '</div></section>';
 }
+/* 1打目（pre）のあとに続きうる記号のキー。つづりを隠す打ち方で、どのアクサンかは明かさずに「まだ1打ある」ことだけを示す */
+function marksAfter(pre){
+  const s=[];
+  Object.keys(MARK).forEach(k=>{const m=MARK[k];if(m.length>pre.length&&m.indexOf(pre)===0&&s.indexOf(m.slice(pre.length))<0)s.push(m.slice(pre.length));});
+  return s;
+}
+const UNDO='<kbd class="undo" title="delete（Backspace）で打ち直す">⌫</kbd>';
 function unitText(u,cur,done,c,mode){
   if(cur&&c.pre)return u.ch===u.ch.toUpperCase()&&u.ch!==u.ch.toLowerCase()?c.pre.toUpperCase():c.pre;
   return (done||mode==="see"||!u.letter||u.show)?show(u.ch):"";
@@ -532,12 +533,12 @@ function paintStage(){
   let kh="";
   if(u&&u.guide.length>1&&(mode==="see"||u.show)){
     kh='<span class="fr">'+esc(u.ch)+'</span> ＝ '+Array.from(u.guide).map((g,i)=>'<kbd class="'+(i<c.pre.length?"hit":"")+'">'+esc(g)+'</kbd>').join(" → ")+
-      (c.pre&&!coarse?'<span class="soft undo">打ち直すときは <kbd>delete</kbd></span>':"");
+      (c.pre&&!coarse?UNDO:"");
   }else if(u&&c.pre&&u.acc&&mode!=="see"){
-    kh='<span class="soft">この文字にはアクサンがつきます'+(coarse?"":'（打ち直すときは <kbd>delete</kbd>）')+'</span>';
+    kh='＋ '+marksAfter(c.pre).map(g=>'<kbd>'+esc(g)+'</kbd>').join("")+(coarse?"":UNDO);
   }
   $("key").innerHTML=kh;
-  $("sScore").textContent=Math.max(0,G.keys-G.miss);$("sMiss").textContent=G.miss;$("sDone").textContent=G.done;$("sCombo").textContent=G.combo;
+  $("sScore").textContent=Math.max(0,G.keys-G.miss);$("sMiss").textContent=G.miss?"−"+G.miss:"";
   paintClock();
 }
 function paintClock(){
@@ -545,10 +546,9 @@ function paintClock(){
   const used=G.o.dur*1000-G.left;
   el.textContent=Math.ceil(G.left/1000);
   $("bar").style.width=Math.max(0,G.left/(G.o.dur*10)).toFixed(1)+"%";
-  $("sSpd").textContent=used>300?(G.keys/(used/1000)).toFixed(1):"0.0";
   /* いまのペースで最後まで打ったときの級。始めの5秒はぶれが大きいので出さない */
   const gi=used>=5000?gradeIx(Math.max(0,G.keys-G.miss)/used*G.o.dur*1000,G.o):-1,ge=$("sGrade");
-  ge.textContent=gi<0?"–":GRADES[gi].g;ge.classList.toggle("top",isTop(gi));
+  ge.textContent=gi<0?"":GRADES[gi].g;ge.classList.toggle("top",isTop(gi));
   $("clock").classList.toggle("low",G.left<=5000&&view==="play");
 }
 function rowFr(e){
@@ -560,49 +560,44 @@ function rowFr(e){
 function resultHTML(){
   const o=G.o,total=G.keys+G.miss,acc=total?Math.round(G.keys/total*1000)/10:0;
   const bad=Object.keys(G.missCh).map(c=>({c,n:G.missCh[c]})).sort((a,b)=>b.n-a.n).slice(0,6);
-  const again=G.log.filter(e=>e.miss||e.hints).length,voice=!!frVoice();
-  const gi=G.gi,feats=[];
-  if(G.isBest&&G.score>0)feats.push(G.prev?"自己ベスト更新（これまで "+G.prev.s+" 点）":"はじめての記録");
-  if(G.prev&&gi<G.prevGi)feats.push(GRADES[gi].g+" 級に昇級");
-  if(G.pos&&G.had)feats.push("ランキング "+G.pos+" 位");
-  let nx=gi>0?'次の <b>'+GRADES[gi-1].g+'</b> 級まで あと <b>'+(need(gi-1,o)-G.score)+'</b> 点':'最高位の <b>SSS</b> 級です';
-  if(!G.isBest&&G.prev)nx+='<small>'+(G.prev.s>G.score?'自己ベスト '+G.prev.s+' 点まで あと '+(G.prev.s-G.score)+' 点':'自己ベスト '+G.prev.s+' 点に並びました')+'</small>';
+  const voice=!!frVoice(),gi=G.gi,feats=[];
+  /* できたこと：★＝自己ベスト（＋のびた点）、↑＝級が上がった、n 位＝ランキング */
+  if(G.isBest&&G.score>0)feats.push("★"+(G.prev?" +"+(G.score-G.prev.s):""));
+  if(G.prev&&gi<G.prevGi)feats.push("↑ "+GRADES[gi].g);
+  if(G.pos&&G.had)feats.push(G.pos+" 位");
+  let nx=gi>0?'<b>'+GRADES[gi-1].g+'</b> まで あと <b>'+(need(gi-1,o)-G.score)+'</b>':"";
+  if(!G.isBest&&G.prev)nx+='<small>★ '+G.prev.s+(G.prev.s>G.score?' まで あと '+(G.prev.s-G.score):"")+'</small>';
   let h='<section class="result">'+
-    '<div class="cfg">'+esc(cfgText(o,true,true))+'</div>'+
     '<div class="verdict">'+
-      '<div class="gd'+(isTop(gi)?" top":"")+'"><span>判定</span><b>'+GRADES[gi].g+'<small>級</small></b></div>'+
-      '<div><span>スコア</span><b>'+G.score+'</b></div></div>'+
+      '<div class="gd'+(isTop(gi)?" top":"")+'"><b title="級">'+GRADES[gi].g+'</b></div>'+
+      '<div><b title="スコア">'+G.score+'</b></div></div>'+
     (feats.length?'<p class="feats">'+feats.map(x=>'<em>'+esc(x)+'</em>').join("")+'</p>':"")+
-    '<p class="nextg">'+nx+'</p>'+
+    (nx?'<p class="nextg">'+nx+'</p>':"")+
     ladderHTML(o,gi)+
     '<div class="stats res">'+
-      '<div class="st"><span>打鍵数</span><b>'+G.keys+'</b></div>'+
-      '<div class="st"><span>ミス</span><b class="bad">'+G.miss+'</b></div>'+
-      '<div class="st"><span>速度</span><b>'+(G.keys/o.dur).toFixed(1)+'</b><i>打/秒</i></div>'+
-      '<div class="st"><span>正確さ</span><b>'+acc+'</b><i>%</i></div>'+
-      '<div class="st"><span>最長の連続</span><b>'+G.maxCombo+'</b><i>打</i></div>'+
-      '<div class="st"><span>完了</span><b>'+G.done+'</b><i>題</i></div></div>'+
-    '<p class="note">スコアは「正しく打てた数 − ミスの数」で、級は1分あたりのスコアで決まります'+(o.mode==="see"?"":"（つづりを隠す打ち方では、基準を下げてあります）")+'。'+(G.hints?"見せてもらった文字は "+G.hints+" 個でした。":"")+'</p>';
+      '<div class="st"><b>'+G.keys+'</b><i>打</i></div>'+
+      '<div class="st"><b'+(G.miss?' class="bad">−'+G.miss:'>0')+'</b><i>ミス</i></div>'+
+      '<div class="st"><b>'+(G.keys/o.dur).toFixed(1)+'</b><i>打/秒</i></div>'+
+      '<div class="st"><b>'+acc+'</b><i>%</i></div>'+
+      '<div class="st"><i>連続</i><b>'+G.maxCombo+'</b></div>'+
+      '<div class="st"><b>'+G.done+'</b><i>題</i></div></div>';
   const rk=rankHTML(o,G.entry);
-  if(rk){
-    const L=S.rank[bestKey(o)];
-    h+='<div class="block"><div class="lab">ランキング</div><p class="note">この設定で、この端末に残っている上位 '+RANK_MAX+' 回です。'+
-      (G.score>0&&!G.pos?'今回は入りませんでした（'+RANK_MAX+' 位は '+L[L.length-1].s+' 点）。':"")+'</p>'+rk+'</div>';
-  }
+  if(rk)h+='<div class="block flat">'+rk+'</div>';
   if(bad.length){
-    h+='<div class="block"><div class="lab">まちがえやすかった文字</div><div class="badlist">'+bad.map(x=>{
+    h+='<div class="block"><div class="badlist">'+bad.map(x=>{
       const m=MARK[x.c];
-      return '<span><b class="fr">'+(x.c===" "?"空白":esc(show(x.c)))+'</b>'+(m&&o.acc?'<i>'+Array.from(m).map(g=>'<kbd>'+esc(g)+'</kbd>').join("")+'</i>':"")+'<small>×'+x.n+'</small></span>';
+      return '<span><b class="fr">'+(x.c===" "?"␣":esc(show(x.c)))+'</b>'+(m&&o.acc?'<i>'+Array.from(m).map(g=>'<kbd>'+esc(g)+'</kbd>').join("")+'</i>':"")+'<small>×'+x.n+'</small></span>';
     }).join("")+'</div></div>';
   }
   if(G.log.length){
-    h+='<div class="block"><div class="lab">今回打ったお題</div><p class="note">'+(again?'赤い文字はまちがえたところです。'+again+' 題は次から出やすくなります。':"ひとつもまちがえませんでした。")+'</p><ol class="log">'+
+    h+='<div class="block flat"><ol class="log">'+
       G.log.map((e,i)=>{const tg=tagOf(e.it);return '<li>'+
         '<div class="fr" lang="fr">'+rowFr(e)+'</div><div class="ja">'+esc(e.it.ja)+'</div>'+
-        '<div class="meta">'+(tg?'<span>'+esc(tg)+'</span>':"")+(voice?'<button type="button" class="spk" data-say="'+i+'">聞く</button>':"")+'</div></li>';}).join("")+'</ol></div>';
+        (tg||voice?'<div class="meta">'+(tg?'<span>'+esc(tg)+'</span>':"")+(voice?'<button type="button" class="spk" data-say="'+i+'" title="聞く" aria-label="聞く">♪</button>':"")+'</div>':"")+'</li>';}).join("")+'</ol></div>';
   }
-  h+='<div class="end"><button type="button" class="go" id="again">もう一度<small>Enter</small></button>'+
-    '<button type="button" class="alt" id="set">設定</button></div></section>';
+  h+='<div class="end"><button type="button" class="go" id="again" title="もう一度" aria-label="もう一度">↻<small>Enter</small></button>'+
+    '<button type="button" class="alt ic" id="rec" title="記録" aria-label="記録">★</button>'+
+    '<button type="button" class="alt ic" id="set" title="設定" aria-label="設定">⚙\uFE0E</button></div></section>';
   return h;
 }
 function render(){

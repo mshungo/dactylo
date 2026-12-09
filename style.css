@@ -30,7 +30,6 @@ kbd{display:inline-block;min-width:24px;padding:0 7px;margin:0 2px;border:1px so
 /* ---- 題字 ---- */
 .mast{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding-bottom:14px;border-bottom:2px solid var(--ink);}
 .mast h1{margin:0;font-family:var(--serif);font-size:40px;font-weight:400;font-style:italic;line-height:1.1;letter-spacing:.5px;}
-.mast p{margin:0;font-size:12px;letter-spacing:2px;color:var(--soft);}
 .foot{margin-top:40px;padding-top:14px;border-top:1px solid var(--rule);}
 .foot p{margin:0;font-size:11.5px;line-height:1.9;color:var(--faint);}
 
@@ -63,7 +62,18 @@ kbd{display:inline-block;min-width:24px;padding:0 7px;margin:0 2px;border:1px so
 .go small,.alt small,.tool small,.quit small{margin-left:9px;font-family:var(--mono);font-size:10.5px;font-weight:400;letter-spacing:0;opacity:.65;}
 
 /* ---- 打つ画面 ---- */
-.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;min-height:40px;}
+/* 打っているあいだだけ出る数字：級（斜体）・スコア・ミス（赤い −n）。見出しの言葉はつけない */
+.live{display:flex;align-items:baseline;gap:22px;font-family:var(--serif);font-variant-numeric:tabular-nums lining-nums;}
+.play.wait .live{visibility:hidden;}
+.live b{font-size:30px;font-weight:400;line-height:1.2;}
+.live b.g{min-width:1.7em;font-style:italic;letter-spacing:1px;}
+.live b.g.top{color:var(--accent);}
+.live b.bad{font-size:22px;color:var(--bad);}
+/* 記号だけのボタン（★ 記録・⚙ 設定・× やめる・← もどる・♪ 聞く・? 1文字見る） */
+.ic{padding:5px 13px;font-size:16px;line-height:1.35;}
+#set{padding-top:1px;padding-bottom:3px;font-size:22px;line-height:1.2;}   /* 歯車の字形は小さく出るので、大きめにする */
+.ic b{margin-left:6px;font-family:var(--serif);font-size:17px;font-weight:400;font-variant-numeric:lining-nums;}
 .cfg{font-size:12px;letter-spacing:1.5px;color:var(--soft);}
 /* 待っているあいだは「記録」「設定」、打ちはじめたら「やめる」だけを出す */
 .menu{display:flex;flex:none;gap:8px;}
@@ -86,7 +96,7 @@ kbd{display:inline-block;min-width:24px;padding:0 7px;margin:0 2px;border:1px so
 .clock{display:flex;align-items:center;gap:16px;margin-top:14px;}
 .bar{flex:1;height:3px;background:var(--rule);}
 .bar i{display:block;height:100%;width:100%;background:var(--ink);transition:width .1s linear;}
-.left{flex:none;min-width:70px;text-align:right;font-size:11.5px;color:var(--soft);}
+.left{flex:none;min-width:44px;text-align:right;font-size:11.5px;color:var(--soft);}
 .left b{font-family:var(--serif);font-size:26px;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums lining-nums;}
 .clock.low .bar i{background:var(--bad);}
 .clock.low .left b{color:var(--bad);}
@@ -116,11 +126,9 @@ kbd{display:inline-block;min-width:24px;padding:0 7px;margin:0 2px;border:1px so
 .key .fr{font-size:21px;color:var(--ink);margin-right:2px;}
 .key kbd.hit{background:var(--accent-wash);border-color:var(--accent);color:var(--accent);}
 .key .soft{font-size:12px;}
-.key .undo{margin-left:18px;}
 .key .soft kbd{font-size:11.5px;line-height:18px;min-width:0;}
 .waitmsg{display:none;position:absolute;left:0;right:0;bottom:14px;text-align:center;color:var(--accent);pointer-events:none;}
 .waitmsg b{font-size:21px;font-weight:700;letter-spacing:6px;}
-.waitmsg small{margin-left:10px;font-size:11.5px;letter-spacing:2px;color:var(--soft);}
 .stage.wait .waitmsg{display:block;}
 .stage.wait .key{visibility:hidden;}
 .ime{position:absolute;left:16px;right:16px;bottom:12px;padding:8px 12px;background:var(--sheet);border:1px solid var(--bad);color:var(--bad);
@@ -130,22 +138,22 @@ kbd{display:inline-block;min-width:24px;padding:0 7px;margin:0 2px;border:1px so
 .in{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;color:transparent;caret-color:transparent;
   font-size:16px;opacity:0;outline:none;cursor:text;}
 .nextrow{display:flex;align-items:baseline;gap:12px;margin-top:12px;min-height:28px;font-size:13.5px;color:var(--faint);}
-.nextrow span{flex:none;font-size:11px;letter-spacing:2px;color:var(--soft);}
 .nextrow div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .nextrow .fr{font-size:17px;}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
 
 /* ---- 結果 ---- */
-.result .cfg{margin-top:22px;}
+.result .verdict{margin-top:0;border-top:none;}
+/* 見出しのない区切り：中の表や一覧が自分の罫線を持つので、二重にならないようにする */
+.block.flat{padding-top:0;}
+.block.flat>.rank,.block.flat>.log{margin-top:0;border-top:none;}
 /* 判定：級とスコアを同じ大きさで並べる */
 .verdict{display:grid;grid-template-columns:1fr 1fr;margin-top:10px;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);}
 .verdict>div{padding:16px 8px 10px;text-align:center;}
 .verdict>div+div{border-left:1px solid var(--rule);}
-.verdict span{display:block;font-size:11.5px;font-weight:700;letter-spacing:4px;color:var(--soft);}
 .verdict b{display:block;font-family:var(--serif);font-size:88px;font-weight:400;line-height:1.15;font-variant-numeric:lining-nums;}
 .verdict .gd b{font-style:italic;letter-spacing:2px;}
 .verdict .gd.top b{color:var(--accent);}
-.verdict b small{margin-left:6px;font-family:var(--sans);font-size:15px;font-style:normal;letter-spacing:2px;color:var(--soft);}
 .feats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px;margin:16px 0 0;}
 .feats em{padding:2px 14px;border-top:1px solid var(--accent);border-bottom:1px solid var(--accent);color:var(--accent);font-style:normal;font-size:12.5px;letter-spacing:1px;}
 .nextg{margin:14px 0 0;text-align:center;font-size:14px;}
@@ -161,13 +169,11 @@ kbd{display:inline-block;min-width:24px;padding:0 7px;margin:0 2px;border:1px so
 .ladder li.on{background:var(--ink);color:var(--paper);}
 .result .stats.res{margin-top:18px;}
 .rank{width:100%;margin-top:8px;border-collapse:collapse;border-top:1px solid var(--rule);font-size:13px;font-variant-numeric:tabular-nums lining-nums;}
-.rank th{padding:6px 8px 5px;border-bottom:1px solid var(--rule);font-size:10.5px;font-weight:400;letter-spacing:2px;color:var(--soft);text-align:right;}
 .rank td{padding:5px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;}
-.rank th:first-child,.rank td:first-child{text-align:left;padding-left:8px;}
+.rank td:first-child{text-align:left;padding-left:8px;}
 .rank td.g{font-family:var(--serif);font-size:17px;font-style:italic;}
 .rank td.g.top{color:var(--accent);}
 .rank td.sc{font-family:var(--serif);font-size:20px;}
-.rank td i{margin-left:8px;font-style:normal;font-size:10.5px;letter-spacing:1px;}
 .rank tr.now td{background:var(--accent-wash);color:var(--accent);}
 .block{margin-top:22px;padding-top:16px;border-top:1px solid var(--rule);}
 .block .lab{padding-top:0;}
@@ -184,10 +190,16 @@ kbd{display:inline-block;min-width:24px;padding:0 7px;margin:0 2px;border:1px so
 .log .hn{color:var(--hint);border-bottom:2px solid var(--rule-2);}
 .log .un{color:var(--faint);}
 .log .meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:5px;font-size:11.5px;color:var(--faint);}
-.spk{margin-left:auto;padding:2px 12px;border:1px solid var(--rule-2);border-radius:3px;background:transparent;cursor:pointer;font-size:11.5px;color:var(--soft);}
+.spk{margin-left:auto;padding:1px 12px;border:1px solid var(--rule-2);border-radius:3px;background:transparent;cursor:pointer;font-size:11.5px;color:var(--soft);}
 .spk:hover{border-color:var(--ink);color:var(--ink);}
 .end{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:26px;}
 .alt{padding:12px 22px;font-size:14px;}
+.alt.ic{padding:9px 20px;font-size:18px;}
+.end .go{padding:8px 34px;font-size:21px;font-weight:400;letter-spacing:0;}
+.st i:first-child{margin:0 5px 0 0;}
+.records .best{font-size:16px;}
+.best .to{margin-left:16px;font-size:13px;color:var(--soft);}
+.key .undo{margin-left:18px;color:var(--soft);}
 
 @media(max-width:600px){
   .wrap{padding:22px 14px 56px;}
