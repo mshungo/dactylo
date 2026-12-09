@@ -52,8 +52,8 @@ if(typeof document==="undefined"){module.exports={makeUnits,step,normIn,MARK};re
 /* ---------- お題 ---------- */
 const LV=[{k:"all",t:"すべて"},{k:"B2",t:"B2"},{k:"C1",t:"C1"},{k:"C2",t:"C2"}];
 const KINDS=[
-  {k:"phr",t:"例文",d:"接続法・譲歩・倒置など上級の構文を使った書き下ろしの文です。構文は大まじめですが、中身は猫や靴下や月曜日の話です。打つ画面には訳だけが出て、レベルと文法の要点は結果の画面で見られます。",sc:LV},
-  {k:"loc",t:"表現",d:"接続の言い回しや熟語。短いので、まず手を慣らすのに向いています。レベルは結果の画面で見られます。",sc:LV},
+  {k:"phr",t:"例文",d:"接続法・譲歩・倒置など上級の構文を使った書き下ろしの文です。構文は大まじめですが、中身は猫や靴下や月曜日の話です。",sc:LV},
+  {k:"loc",t:"表現",d:"接続の言い回しや熟語。短いので、まず手を慣らすのに向いています。",sc:LV},
   {k:"prov",t:"ことわざ",d:"作者のない言い伝え。打つ画面には直訳が出て、対応する日本語のことわざは結果の画面で見られます。",sc:[{k:"all",t:"すべて"}]},
   {k:"cit",t:"名句",d:"著作権の保護期間が終わった作家の一節。出典は結果の画面で見られます。",
     sc:[{k:"all",t:"すべて"},{k:"a",t:"16世紀まで"},{k:"b",t:"17世紀"},{k:"c",t:"18世紀"},{k:"d",t:"19世紀〜"}]}
@@ -67,10 +67,8 @@ const DURS=[60,120,180];
 const ITEMS=((window.DACTYLO_DATA||{}).items||[]).map(it=>Object.assign({id:it.k+":"+it.fr},it));
 function kindOf(k){return KINDS.find(x=>x.k===k)||KINDS[0];}
 function pool(o){return ITEMS.filter(it=>it.k===o.kind&&(o.scope==="all"||it.sc===o.scope));}
-function tagOf(it){
-  const lv=(it.k==="loc"||it.k==="phr")?it.sc:"";
-  return [lv,it.note].filter(Boolean).join(" · ");
-}
+/* 結果の一覧でお題の下に添える一言：ことわざの対応句と、名句の出典だけ。レベルと文法のメモは、設定の画面のほかには出さない */
+function tagOf(it){return (it.k==="prov"||it.k==="cit")?it.note:"";}
 
 /* ---------- 記録（この端末の中だけ） ---------- */
 const $=id=>document.getElementById(id);
@@ -570,7 +568,7 @@ function resultHTML(){
   let nx=gi>0?'次の <b>'+GRADES[gi-1].g+'</b> 級まで あと <b>'+(need(gi-1,o)-G.score)+'</b> 点':'最高位の <b>SSS</b> 級です';
   if(!G.isBest&&G.prev)nx+='<small>'+(G.prev.s>G.score?'自己ベスト '+G.prev.s+' 点まで あと '+(G.prev.s-G.score)+' 点':'自己ベスト '+G.prev.s+' 点に並びました')+'</small>';
   let h='<section class="result">'+
-    '<div class="cfg">'+esc(cfgText(o,true))+'</div>'+
+    '<div class="cfg">'+esc(cfgText(o,true,true))+'</div>'+
     '<div class="verdict">'+
       '<div class="gd'+(isTop(gi)?" top":"")+'"><span>判定</span><b>'+GRADES[gi].g+'<small>級</small></b></div>'+
       '<div><span>スコア</span><b>'+G.score+'</b></div></div>'+
